@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whop Clip — Admin Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --neo-bg: #EEF2F7;
+      --neo-text: #2D3748;
+      --neo-heading: #1A202C;
+      --neo-muted: #718096;
+      --neo-accent: #D97706;
+      --neo-accent-hover: #EA580C;
+      --neo-accent-grad: linear-gradient(135deg, #D97706 0%, #EA580C 100%);
+      --neo-accent-glow: rgba(217, 119, 6, 0.35);
+      --neo-emerald: #10B981;
+      --neo-danger: #EF4444;
+      --neo-raised: 9px 9px 16px #C8D0E7, -9px -9px 16px #FFFFFF;
+      --neo-raised-sm: 5px 5px 10px #C8D0E7, -5px -5px 10px #FFFFFF;
+      --neo-raised-hover: 11px 11px 22px #C0C8DE, -11px -11px 22px #FFFFFF;
+      --neo-inset-sm: inset 3px 3px 6px #C8D0E7, inset -3px -3px 6px #FFFFFF;
+      --neo-border: rgba(255, 255, 255, 0.75);
+      --neo-timing: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--neo-bg); color: var(--neo-text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    @keyframes neoFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes neoPulse { 0%, 100% { transform: scale(0.9); opacity: 0.7; } 50% { transform: scale(1.25); opacity: 1; } }
+    .ico { width: 17px; height: 17px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .neo-card { background: var(--neo-bg); box-shadow: var(--neo-raised); border-radius: 20px; border: 1px solid var(--neo-border); padding: 22px; animation: neoFadeUp 0.4s var(--neo-timing) both; }
+    .neo-inset { background: var(--neo-bg); box-shadow: var(--neo-inset-sm); border-radius: 11px; border: 1px solid rgba(200,208,231,0.55); padding: 10px 13px; font: inherit; font-size: 13.5px; font-weight: 500; color: var(--neo-text); width: 100%; outline: none; transition: 0.2s; }
+    .neo-inset:focus { border-color: var(--neo-accent); box-shadow: var(--neo-inset-sm), 0 0 0 3px var(--neo-accent-glow); background: #F8FAFD; }
+    .neo-btn { background: var(--neo-bg); color: var(--neo-text); box-shadow: var(--neo-raised-sm); border: 1px solid var(--neo-border); border-radius: 11px; padding: 9px 16px; font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; transition: all 0.18s var(--neo-timing); }
+    .neo-btn:hover { transform: translateY(-2px); box-shadow: var(--neo-raised); color: var(--neo-accent); }
+    .neo-btn:active { transform: translateY(1px); box-shadow: var(--neo-inset-sm); }
+    .neo-btn-primary { background: var(--neo-accent-grad); color: #fff; border: 1px solid rgba(255,255,255,0.3); box-shadow: 0 5px 16px var(--neo-accent-glow), 4px 4px 10px #C8D0E7; }
+    .neo-btn-primary:hover { color: #fff; filter: brightness(1.06); }
+    .btn-ok { background: #10B981; color: #fff; border: none; padding: 6px 11px; font-size: 11.5px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .btn-no { background: #EF4444; color: #fff; border: none; padding: 6px 11px; font-size: 11.5px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+
+    .badge-live { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; color: #10B981; background: rgba(16,185,129,0.12); padding: 4px 10px; border-radius: 999px; letter-spacing: 0.05em; text-transform: uppercase; }
+    .badge-live .dot { width: 6px; height: 6px; border-radius: 50%; background: #10B981; animation: neoPulse 1.8s infinite; }
+    .badge-live.err { color: #EF4444; background: rgba(239,68,68,0.12); }
+    .badge-live.err .dot { background: #EF4444; }
+
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 244px; padding: 20px 14px; border-right: 1px solid rgba(200,208,231,0.6); display: flex; flex-direction: column; gap: 5px; position: sticky; top: 0; height: 100vh; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 6px 8px 18px; }
+    .brand-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--neo-accent-grad); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 17px; box-shadow: 0 6px 14px var(--neo-accent-glow); }
+    .brand-name { font-size: 17px; font-weight: 900; color: var(--neo-heading); }
+    .brand-sub { font-size: 10px; font-weight: 800; color: var(--neo-accent); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .nav-item { padding: 10px 13px; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--neo-muted); cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.18s; white-space: nowrap; }
+    .nav-item:hover { color: var(--neo-heading); box-shadow: var(--neo-raised-sm); }
+    .nav-item.active { color: var(--neo-accent); box-shadow: var(--neo-inset-sm); }
+
+    .main { flex: 1; padding: 24px 28px; max-width: 1260px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 20px; }
+    .kpi-val { font-size: 26px; font-weight: 900; color: var(--neo-heading); margin: 10px 0 2px; }
+    .kpi-lbl { font-size: 11px; font-weight: 800; color: var(--neo-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    label.lbl { display: block; font-size: 11.5px; font-weight: 700; color: var(--neo-muted); margin: 11px 0 5px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+    .swatch { padding: 8px 13px; border-radius: 11px; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; border: 2px solid transparent; box-shadow: var(--neo-raised-sm); }
+    .swatch.active { border-color: #1A202C; transform: translateY(-2px); }
+
+    .tbl-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th { text-align: left; padding: 9px 8px; font-size: 10.5px; text-transform: uppercase; color: var(--neo-muted); border-bottom: 2px solid #D6DEEE; }
+    td { padding: 10px 8px; border-bottom: 1px solid #DCE3F0; font-weight: 600; vertical-align: middle; }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; display: inline-block; }
+    .p-Pending, .p-Open { background: #FEF3C7; color: #B45309; }
+    .p-Approved, .p-Completed, .p-Replied { background: #DCFCE7; color: #15803D; }
+    .p-In_Progress { background: #E0F2FE; color: #0369A1; }
+    .p-Rejected, .p-Cancelled, .p-Closed { background: #FEE2E2; color: #B91C1C; }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 13px; border-radius: 11px; box-shadow: var(--neo-inset-sm); margin-top: 10px; }
+    .qr-preview { margin-top: 12px; display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 13px; box-shadow: var(--neo-inset-sm); }
+    .qr-preview img { width: 92px; height: 92px; border-radius: 9px; background: #fff; padding: 5px; object-fit: contain; }
+    .num-in { width: 78px; padding: 6px 8px; font-size: 12px; }
+
+    #pinGate { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+    .toast { position: fixed; bottom: 20px; right: 20px; padding: 11px 17px; border-radius: 11px; background: #1A202C; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,0.22); display: none; z-index: 999; }
+    @media (max-width: 820px) { .shell { flex-direction: column; } .sidebar { width: 100%; height: auto; position: static; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid #D6DEEE; } .brand { display: none; } .main { padding: 16px 12px; } }
+  </style>
+</head>
+<body>
+
+<div id="pinGate">
+  <div class="neo-card" style="width:100%;max-width:390px;text-align:center">
+    <div class="brand-icon" style="margin:0 auto 14px;width:52px;height:52px;font-size:22px">W</div>
+    <h2 style="font-size:21px;font-weight:900;color:var(--neo-heading)">Whop Clip Admin</h2>
+    <p style="font-size:12.5px;color:var(--neo-muted);margin:5px 0 16px">Control Room · Protected Access</p>
+    <input id="pinInput" class="neo-inset" type="password" placeholder="Enter Admin PIN" style="text-align:center;letter-spacing:4px;font-weight:800" onkeydown="if(event.key==='Enter')unlock()" />
+    <button class="neo-btn neo-btn-primary" style="width:100%;margin-top:14px" onclick="unlock()">Unlock Control Room</button>
+    <p id="pinErr" style="color:var(--neo-danger);font-size:12px;font-weight:600;margin-top:10px"></p>
+  </div>
+</div>
+
+<div id="adminShell" class="shell" style="display:none">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon" id="sbIcon">W</div>
+      <div>
+        <div class="brand-name" id="sbName">Whop Clip</div>
+        <div class="brand-sub">Admin V2</div>
+      </div>
+    </div>
+
+    <div class="nav-item active" onclick="go('overview',this)"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview & Sync</div>
+    <div class="nav-item" onclick="go('branding',this)"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a7 7 0 0 0 0 14 2 2 0 0 1 2 2 2 2 0 0 1-2 2"/></svg>App Name & Theme</div>
+    <div class="nav-item" onclick="go('payments',this)"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Payment Gateways</div>
+    <div class="nav-item" onclick="go('services',this)"><svg class="ico" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Whop Services & Rates</div>
+    <div class="nav-item" onclick="go('deposits',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Deposits Queue</div>
+    <div class="nav-item" onclick="go('orders',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>Whop Orders</div>
+    <div class="nav-item" onclick="go('users',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Users & Wallets</div>
+    <div class="nav-item" onclick="go('support',this)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Support Desk</div>
+
+    <div style="margin-top:auto;padding-top:14px">
+      <button class="neo-btn" style="width:100%" onclick="logout()">Lock Panel</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 style="font-size:23px;font-weight:900;color:var(--neo-heading)">Control Room — <span id="topAppName">Whop Clip</span></h1>
+        <p style="font-size:12.5px;color:var(--neo-muted)">Auto-Synced via Google Sheets Secret Key · <span id="lastSyncLbl">Waiting for sync...</span></p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="badge-live" id="syncBadge"><span class="dot"></span> AUTO-SYNC ON</span>
+        <button class="neo-btn" onclick="syncFromSheet(false, true)">Sync Sheet</button>
+        <button class="neo-btn neo-btn-primary" onclick="saveSettingsToSheet()">Save All Changes</button>
+      </div>
+    </div>
+
+    <!-- 1. OVERVIEW -->
+    <section id="overview" class="view active">
+      <div class="grid-4">
+        <div class="neo-card"><span class="badge-live"><span class="dot"></span> PENDING</span><div class="kpi-val" id="kPendingDep">0</div><div class="kpi-lbl">Pending Deposits</div></div>
+        <div class="neo-card"><span class="badge-live" style="color:#D97706;background:rgba(217,119,6,0.12)">ORDERS</span><div class="kpi-val" id="kTotalOrd">0</div><div class="kpi-lbl">Total Whop Orders</div></div>
+        <div class="neo-card"><span class="badge-live" style="color:#0284C7;background:rgba(2,132,199,0.12)">USERS</span><div class="kpi-val" id="kUserCount">0</div><div class="kpi-lbl">Registered Users</div></div>
+        <div class="neo-card"><span class="badge-live" style="color:#8B5CF6;background:rgba(139,92,246,0.12)">SUPPORT</span><div class="kpi-val" id="kOpenTkt">0</div><div class="kpi-lbl">Open Tickets</div></div>
+      </div>
+
+      <div class="neo-card">
+        <h3 style="font-size:16px;font-weight:800;color:var(--neo-heading)">Google Sheets Connection & Security</h3>
+        <label class="lbl">Google Apps Script Web App URL</label>
+        <input id="sheetUrl" class="neo-inset" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><label class="lbl">Admin Secret Key (Must match Code.gs)</label><input id="adminSecretKey" class="neo-inset" value="WHOP_ADMIN_KEY_9988" /></div>
+          <div><label class="lbl">Local Admin PIN</label><input id="adminPinSet" class="neo-inset" value="1234" /></div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px">
+          <button class="neo-btn neo-btn-primary" onclick="saveSettingsToSheet()">Save & Sync</button>
+          <button class="neo-btn" onclick="syncFromSheet(false, true)">Pull Latest Data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BRANDING & THEME -->
+    <section id="branding" class="view">
+      <div class="grid-2">
+        <div class="neo-card">
+          <h3 style="font-size:16px;font-weight:800">App Name & Support Details</h3>
+          <label class="lbl">App / Website Name (Live on User Panel)</label>
+          <input id="appNameInput" class="neo-inset" value="Whop Clip" oninput="livePreviewBrand()" />
+          <label class="lbl">Tagline</label>
+          <input id="appTaglineInput" class="neo-inset" value="Organic Whop Clipping & Pacing Engine" />
+          <label class="lbl">Support Phone Number</label>
+          <input id="supportPhone" class="neo-inset" value="+91 98765 43210" />
+          <label class="lbl">Support Email Address</label>
+          <input id="supportEmail" class="neo-inset" value="support@whopclip.online" />
+        </div>
+
+        <div class="neo-card">
+          <h3 style="font-size:16px;font-weight:800">Color Theme Control</h3>
+          <div class="swatch-row">
+            <div class="swatch active" data-theme="amber" style="background:linear-gradient(135deg,#D97706,#EA580C)" onclick="selectTheme('amber')">Original Amber</div>
+            <div class="swatch" data-theme="indigo" style="background:linear-gradient(135deg,#4F46E5,#6366F1)" onclick="selectTheme('indigo')">Royal Indigo</div>
+            <div class="swatch" data-theme="emerald" style="background:linear-gradient(135deg,#059669,#10B981)" onclick="selectTheme('emerald')">Emerald Green</div>
+            <div class="swatch" data-theme="cyan" style="background:linear-gradient(135deg,#0284C7,#06B6D4)" onclick="selectTheme('cyan')">Electric Cyan</div>
+            <div class="swatch" data-theme="rose" style="background:linear-gradient(135deg,#E11D48,#F43F5E)" onclick="selectTheme('rose')">Crimson Rose</div>
+          </div>
+          <label class="lbl" style="margin-top:16px">Custom Accent Hex</label>
+          <div style="display:flex;gap:10px;align-items:center">
+            <input id="customHex" type="color" value="#D97706" style="width:48px;height:38px;border:none;background:none;cursor:pointer" onchange="applyCustomHex(this.value)" />
+            <input id="customHexText" class="neo-inset" value="#D97706" style="max-width:130px;font-family:monospace" onchange="applyCustomHex(this.value)" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PAYMENT GATEWAYS -->
+    <section id="payments" class="view">
+      <div class="grid-2">
+        <div class="neo-card">
+          <h3 style="font-size:16px;font-weight:800">UPI QR Code (INR — 0% Fee)</h3>
+          <div class="toggle-row"><span style="font-size:13px;font-weight:700">Enable UPI QR</span><input id="upiEnabled" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--neo-accent)" /></div>
+          <label class="lbl">UPI ID</label>
+          <input id="upiId" class="neo-inset" value="whopclip@upi" oninput="updateQrPreviews()" />
+          <label class="lbl">Custom UPI QR Image URL (Blank = Auto QR)</label>
+          <input id="upiQrUrl" class="neo-inset" placeholder="https://.../upi-qr.png" oninput="updateQrPreviews()" />
+          <label class="lbl">Minimum INR Deposit (UPI & Razorpay)</label>
+          <input id="minInr" class="neo-inset" type="number" value="200" />
+          <div class="qr-preview"><img id="upiQrImg" alt="UPI QR" /><div style="font-size:12px;color:var(--neo-muted)">Presets on User Panel: ₹200, ₹500, ₹1000, ₹2500, ₹5000.</div></div>
+        </div>
+
+        <div class="neo-card">
+          <h3 style="font-size:16px;font-weight:800">Razorpay (INR) & Crypto USDT</h3>
+          <div class="toggle-row"><span style="font-size:13px;font-weight:700">Enable Razorpay</span><input id="rzpEnabled" type="checkbox" style="width:18px;height:18px;accent-color:var(--neo-accent)" /></div>
+          <label class="lbl">Razorpay Public Key ID</label>
+          <input id="rzpKeyId" class="neo-inset" placeholder="rzp_live_XXXXXXXXXXXXXX" />
+
+          <div class="toggle-row" style="margin-top:16px"><span style="font-size:13px;font-weight:700">Enable Crypto USDT</span><input id="cryptoEnabled" type="checkbox" checked style="width:18px;height:18px;accent-color:var(--neo-accent)" /></div>
+          <label class="lbl">Active USDT Network</label>
+          <select id="cryptoNetwork" class="neo-inset" onchange="updateQrPreviews()">
+            <option value="TRC-20 (Tron)">TRC-20 (Tron)</option>
+            <option value="BEP-20 (BNB Smart Chain)">BEP-20 (BNB Smart Chain)</option>
+            <option value="ERC-20 (Ethereum)">ERC-20 (Ethereum)</option>
+            <option value="SOL (Solana)">SOL (Solana)</option>
+            <option value="Polygon (POS)">Polygon (POS)</option>
+          </select>
+          <label class="lbl">Official USDT Wallet Address</label>
+          <input id="cryptoAddress" class="neo-inset" value="TKARSHx4fmxCudFYYjdAGrE8uJTttbEi7E" oninput="updateQrPreviews()" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div><label class="lbl">Fixed Rate (₹ / USDT)</label><input id="usdRate" class="neo-inset" type="number" value="90" /></div>
+            <div><label class="lbl">Custom USDT QR URL</label><input id="cryptoQrUrl" class="neo-inset" placeholder="Optional" oninput="updateQrPreviews()" /></div>
+          </div>
+          <div class="qr-preview"><img id="cryptoQrImg" alt="USDT QR" /><div><span class="pill p-Approved" id="qrNetBadge">Network: TRC-20 (Tron)</span><div style="font-size:11.5px;color:var(--neo-muted);margin-top:5px">Presets: $10, $25, $50, $100, $250</div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. WHOP SERVICES & ENGAGEMENT RATES -->
+    <section id="services" class="view">
+      <div class="neo-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <h3 style="font-size:16px;font-weight:800">Whop Services & Engagement Pricing (Per 1,000 in ₹)</h3>
+            <p style="font-size:12px;color:var(--neo-muted);margin-top:2px">Edit any rate inline and click "Save All Changes" to update the User Panel live.</p>
+          </div>
+          <button class="neo-btn neo-btn-primary" onclick="addEmptyService()">Add Whop Service</button>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Service Name</th><th>Min</th><th>Max</th><th>Views /1K</th><th>Likes /1K</th><th>Comments /1K</th><th>Shares /1K</th><th>Saves /1K</th><th>Action</th></tr></thead>
+            <tbody id="svcBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. DEPOSITS -->
+    <section id="deposits" class="view">
+      <div class="neo-card">
+        <h3 style="font-size:16px;font-weight:800">Deposit Requests</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>User</th><th>Gateway</th><th>Amount</th><th>Reference / TXID</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="depBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ORDERS -->
+    <section id="orders" class="view">
+      <div class="neo-card">
+        <h3 style="font-size:16px;font-weight:800">Whop Orders (Cancelling Auto-Refunds Wallet)</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Order ID</th><th>User</th><th>Service</th><th>Views</th><th>Charge</th><th>Cancel Req</th><th>Status</th></tr></thead>
+            <tbody id="ordBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. USERS -->
+    <section id="users" class="view">
+      <div class="neo-card">
+        <h3 style="font-size:16px;font-weight:800">Users & Custom Wallet Control</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Email</th><th>Balance (₹)</th><th>Adjust Balance</th></tr></thead>
+            <tbody id="userBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. SUPPORT DESK -->
+    <section id="support" class="view">
+      <div class="neo-card">
+        <h3 style="font-size:16px;font-weight:800">Support Tickets</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>User</th><th>Subject / Order</th><th>Message</th><th>Status</th><th>Reply</th></tr></thead>
+            <tbody id="tktBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_SHEET_URL = 'https://script.google.com/macros/s/AKfycbxFdJKUyQOOxZvPPD3LEQ_emP87vInkQ_aJSYgjquEotUG_IUS0dKT89TQEGRqZ3tvJhA/exec';
+const AUTO_SYNC_MS = 15000;
+
+const THEMES = {
+  amber:   { accent: '#D97706', hover: '#EA580C', glow: 'rgba(217,119,6,0.35)' },
+  indigo:  { accent: '#4F46E5', hover: '#6366F1', glow: 'rgba(79,70,229,0.35)' },
+  emerald: { accent: '#059669', hover: '#10B981', glow: 'rgba(5,150,105,0.35)' },
+  cyan:    { accent: '#0284C7', hover: '#06B6D4', glow: 'rgba(2,132,199,0.35)' },
+  rose:    { accent: '#E11D48', hover: '#F43F5E', glow: 'rgba(225,29,72,0.35)' }
+};
+const KEYS = {
+  URL: 'whopclip_v2_url', SETTINGS: 'whopclip_v2_settings', SERVICES: 'whopclip_v2_services',
+  DEPOSITS: 'whopclip_v2_deposits', ORDERS: 'whopclip_v2_orders', USERS: 'whopclip_v2_users', TICKETS: 'whopclip_v2_tickets'
+};
+
+let isUnlocked = false;
+let isSyncing = false;
+let syncTimer = null;
+let configDirty = false;
+
+let settings = JSON.parse(localStorage.getItem(KEYS.SETTINGS) || JSON.stringify({
+  appName: 'Whop Clip', tagline: 'Organic Whop Clipping & Pacing Engine',
+  supportPhone: '+91 98765 43210', supportEmail: 'support@whopclip.online',
+  theme: 'amber', accentHex: '#D97706', adminPin: '1234', adminSecretKey: 'WHOP_ADMIN_KEY_9988',
+  upiEnabled: true, upiId: 'whopclip@upi', upiQrUrl: '', minInr: 200,
+  rzpEnabled: false, rzpKeyId: '',
+  cryptoEnabled: true, cryptoNetwork: 'TRC-20 (Tron)', cryptoAddress: 'TKARSHx4fmxCudFYYjdAGrE8uJTttbEi7E', cryptoQrUrl: '', usdRate: 90
+}));
+
+let services = JSON.parse(localStorage.getItem(KEYS.SERVICES) || JSON.stringify([
+  { id: 'WH-IG', name: 'Whop — Instagram Clip Views', min: 100, max: 1000000, rate: 45, likeRate: 800, commentRate: 3500, shareRate: 400, saveRate: 500 },
+  { id: 'WH-TW', name: 'Whop — X / Twitter Clip Views', min: 10, max: 1000000, rate: 55, likeRate: 900, commentRate: 4000, shareRate: 500, saveRate: 500 },
+  { id: 'WH-TT', name: 'Whop — TikTok Clip Views', min: 100, max: 1000000, rate: 50, likeRate: 850, commentRate: 3800, shareRate: 450, saveRate: 450 },
+  { id: 'WH-FB', name: 'Whop — Facebook Clip Views', min: 1, max: 1000000, rate: 60, likeRate: 950, commentRate: 4200, shareRate: 500, saveRate: 500 },
+  { id: 'WH-YT', name: 'Whop — YouTube Clip Views', min: 100, max: 4000000, rate: 281.30, likeRate: 1800, commentRate: 6000, shareRate: 900, saveRate: 900 }
+]));
+
+let deposits = JSON.parse(localStorage.getItem(KEYS.DEPOSITS) || '[]');
+let orders = JSON.parse(localStorage.getItem(KEYS.ORDERS) || '[]');
+let users = JSON.parse(localStorage.getItem(KEYS.USERS) || JSON.stringify([{ username: 'demo_clipper', email: 'clipper@whopclip.online', balance: 250.00 }]));
+let tickets = JSON.parse(localStorage.getItem(KEYS.TICKETS) || '[]');
+
+function esc(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function setSyncStatus(state, text) {
+  const b = document.getElementById('syncBadge');
+  if (!b) return;
+  b.classList.toggle('err', state === 'err');
+  b.innerHTML = `<span class="dot"></span> ${text}`;
+}
+
+function getUrl() {
+  const inputEl = document.getElementById('sheetUrl');
+  const fromInput = inputEl ? inputEl.value.trim() : '';
+  return fromInput || localStorage.getItem(KEYS.URL) || DEFAULT_SHEET_URL;
+}
+
+async function postAdmin(payload) {
+  const url = getUrl();
+  if (!url) throw new Error('Google Sheet Web App URL is missing.');
+  const secret = (document.getElementById('adminSecretKey')?.value.trim()) || settings.adminSecretKey || 'WHOP_ADMIN_KEY_9988';
+  const res = await fetch(url, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...payload, adminKey: secret })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (data && data.ok === false) throw new Error(data.error || 'Request rejected by Sheet.');
+  return data;
+}
+
+function startAutoSync() {
+  stopAutoSync();
+  syncTimer = setInterval(() => {
+    if (isUnlocked && document.visibilityState === 'visible') {
+      syncFromSheet(true, false);
+    }
+  }, AUTO_SYNC_MS);
+}
+
+function stopAutoSync() {
+  if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (isUnlocked && document.visibilityState === 'visible') {
+    syncFromSheet(true, false);
+  }
+});
+
+window.addEventListener('focus', () => {
+  if (isUnlocked) {
+    syncFromSheet(true, false);
+  }
+});
+
+// Mark config dirty if admin edits branding, payments, or services inputs so background sync won't overwrite unsaved typing
+['branding', 'payments', 'services', 'overview'].forEach(secId => {
+  const el = document.getElementById(secId);
+  if (el) {
+    el.addEventListener('input', () => { configDirty = true; });
+    el.addEventListener('change', () => { configDirty = true; });
+  }
+});
+
+function unlock() {
+  if (document.getElementById('pinInput').value.trim() === String(settings.adminPin || '1234')) {
+    isUnlocked = true;
+    document.getElementById('pinErr').textContent = '';
+    document.getElementById('pinGate').style.display = 'none';
+    document.getElementById('adminShell').style.display = 'flex';
+    if (!localStorage.getItem(KEYS.URL) && DEFAULT_SHEET_URL) {
+      localStorage.setItem(KEYS.URL, DEFAULT_SHEET_URL);
+    }
+    hydrateUI();
+    syncFromSheet(true, true);
+    startAutoSync();
+  } else {
+    document.getElementById('pinErr').textContent = 'Invalid PIN. Default PIN is 1234.';
+  }
+}
+
+function logout() {
+  isUnlocked = false;
+  stopAutoSync();
+  document.getElementById('adminShell').style.display = 'none';
+  document.getElementById('pinGate').style.display = 'grid';
+  document.getElementById('pinInput').value = '';
+}
+
+function go(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+
+function applyThemeVars(hex, hov, glow) {
+  document.documentElement.style.setProperty('--neo-accent', hex);
+  document.documentElement.style.setProperty('--neo-accent-hover', hov || hex);
+  document.documentElement.style.setProperty('--neo-accent-grad', `linear-gradient(135deg, ${hex} 0%, ${hov || hex} 100%)`);
+  document.documentElement.style.setProperty('--neo-accent-glow', glow || 'rgba(217,119,6,0.35)');
+}
+
+function selectTheme(name, markDirty = true) {
+  if (markDirty) configDirty = true;
+  settings.theme = name;
+  const t = THEMES[name] || THEMES.amber;
+  settings.accentHex = t.accent;
+  applyThemeVars(t.accent, t.hover, t.glow);
+  document.getElementById('customHex').value = t.accent;
+  document.getElementById('customHexText').value = t.accent;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.theme === name));
+}
+
+function applyCustomHex(hex, markDirty = true) {
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return;
+  if (markDirty) configDirty = true;
+  settings.theme = 'custom';
+  settings.accentHex = hex;
+  applyThemeVars(hex, hex, hex + '55');
+  document.getElementById('customHex').value = hex;
+  document.getElementById('customHexText').value = hex;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+}
+
+function livePreviewBrand() {
+  const n = document.getElementById('appNameInput').value.trim() || 'Whop Clip';
+  document.getElementById('sbName').textContent = n;
+  document.getElementById('topAppName').textContent = n;
+  document.getElementById('sbIcon').textContent = n[0].toUpperCase();
+}
+
+function updateQrPreviews() {
+  const upi = document.getElementById('upiId').value.trim() || 'whopclip@upi';
+  const upiCustom = document.getElementById('upiQrUrl').value.trim();
+  document.getElementById('upiQrImg').src = upiCustom || ('https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent('upi://pay?pa=' + upi + '&pn=WhopClip'));
+  const net = document.getElementById('cryptoNetwork').value;
+  const addr = document.getElementById('cryptoAddress').value.trim() || 'TKARSHx4fmxCudFYYjdAGrE8uJTttbEi7E';
+  const cCustom = document.getElementById('cryptoQrUrl').value.trim();
+  document.getElementById('qrNetBadge').textContent = 'Network: ' + net;
+  document.getElementById('cryptoQrImg').src = cCustom || ('https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(addr));
+}
+
+function hydrateUI() {
+  document.getElementById('sheetUrl').value = localStorage.getItem(KEYS.URL) || DEFAULT_SHEET_URL;
+  document.getElementById('adminSecretKey').value = settings.adminSecretKey || 'WHOP_ADMIN_KEY_9988';
+  document.getElementById('adminPinSet').value = settings.adminPin || '1234';
+  document.getElementById('appNameInput').value = settings.appName || 'Whop Clip';
+  document.getElementById('appTaglineInput').value = settings.tagline || '';
+  document.getElementById('supportPhone').value = settings.supportPhone || '';
+  document.getElementById('supportEmail').value = settings.supportEmail || '';
+  document.getElementById('upiEnabled').checked = settings.upiEnabled !== false;
+  document.getElementById('upiId').value = settings.upiId || 'whopclip@upi';
+  document.getElementById('upiQrUrl').value = settings.upiQrUrl || '';
+  document.getElementById('minInr').value = settings.minInr || 200;
+  document.getElementById('rzpEnabled').checked = !!settings.rzpEnabled;
+  document.getElementById('rzpKeyId').value = settings.rzpKeyId || '';
+  document.getElementById('cryptoEnabled').checked = settings.cryptoEnabled !== false;
+  document.getElementById('cryptoNetwork').value = settings.cryptoNetwork || 'TRC-20 (Tron)';
+  document.getElementById('cryptoAddress').value = settings.cryptoAddress || '';
+  document.getElementById('cryptoQrUrl').value = settings.cryptoQrUrl || '';
+  document.getElementById('usdRate').value = settings.usdRate || 90;
+  if (THEMES[settings.theme]) selectTheme(settings.theme, false);
+  else applyCustomHex(settings.accentHex || '#D97706', false);
+  livePreviewBrand();
+  updateQrPreviews();
+  renderTables(true);
+}
+
+function renderTables(includeServices = true) {
+  document.getElementById('kPendingDep').textContent = deposits.filter(d => d.status === 'Pending').length;
+  document.getElementById('kTotalOrd').textContent = orders.length;
+  document.getElementById('kUserCount').textContent = users.length;
+  document.getElementById('kOpenTkt').textContent = tickets.filter(t => t.status === 'Open').length;
+
+  if (includeServices) {
+    document.getElementById('svcBody').innerHTML = services.map((s, i) => `
+      <tr>
+        <td><input class="neo-inset" style="min-width:190px;padding:6px 8px;font-size:12px" value="${esc(s.name)}" onchange="services[${i}].name=this.value;configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" value="${Number(s.min)||0}" onchange="services[${i}].min=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" value="${Number(s.max)||0}" onchange="services[${i}].max=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" step="0.01" value="${Number(s.rate)||0}" onchange="services[${i}].rate=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" step="0.01" value="${Number(s.likeRate||800)}" onchange="services[${i}].likeRate=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" step="0.01" value="${Number(s.commentRate||3500)}" onchange="services[${i}].commentRate=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" step="0.01" value="${Number(s.shareRate||400)}" onchange="services[${i}].shareRate=Number(this.value);configDirty=true" /></td>
+        <td><input class="neo-inset num-in" type="number" step="0.01" value="${Number(s.saveRate||500)}" onchange="services[${i}].saveRate=Number(this.value);configDirty=true" /></td>
+        <td><button class="btn-no" onclick="services.splice(${i},1);configDirty=true;renderTables(true)">Del</button></td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('depBody').innerHTML = deposits.length ? deposits.map(d => `
+    <tr>
+      <td>${esc(d.id)}</td><td>${esc(d.user)}</td><td>${esc(d.method)} ${d.network?'('+esc(d.network)+')':''}</td><td>₹${Number(d.amount)}</td>
+      <td style="font-family:monospace">${esc(d.utr||'-')}</td><td><span class="pill p-${esc(d.status)}">${esc(d.status)}</span></td>
+      <td>${d.status==='Pending'?`<button class="btn-ok" onclick="updateDep('${esc(d.id)}','Approved')">Approve</button> <button class="btn-no" onclick="updateDep('${esc(d.id)}','Rejected')">Reject</button>`:'Done'}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="7" style="color:var(--neo-muted)">No deposits found.</td></tr>';
+
+  document.getElementById('ordBody').innerHTML = orders.length ? orders.map(o => `
+    <tr>
+      <td>${esc(o.id)}</td><td>${esc(o.user)}</td><td>${esc(o.service)}</td><td>${Number(o.qty)}</td><td>₹${Number(o.charge)}</td>
+      <td>${o.cancelRequested?'<span class="pill p-Cancelled">Requested</span>':'-'}</td>
+      <td><select class="neo-inset" style="padding:5px 8px;font-size:12px" onchange="updateOrderStatus('${esc(o.id)}',this.value)">
+        ${['Pending','In_Progress','Completed','Cancelled'].map(st => `<option value="${st}" ${o.status===st?'selected':''}>${st.replace('_',' ')}</option>`).join('')}
+      </select></td>
+    </tr>
+  `).join('') : '<tr><td colspan="7" style="color:var(--neo-muted)">No orders found.</td></tr>';
+
+  // Preserve any typed wallet adjustment values during background refresh
+  const savedAdj = {};
+  users.forEach((_, idx) => {
+    const el = document.getElementById('adj_' + idx);
+    if (el) savedAdj[idx] = el.value;
+  });
+
+  document.getElementById('userBody').innerHTML = users.map((u, idx) => `
+    <tr>
+      <td><b>${esc(u.username)}</b></td><td>${esc(u.email)}</td><td>₹${Number(u.balance).toFixed(2)}</td>
+      <td style="display:flex;gap:6px;align-items:center">
+        <input id="adj_${idx}" class="neo-inset num-in" type="number" value="${esc(savedAdj[idx] ?? '100')}" />
+        <button class="btn-ok" onclick="adjustUser(${idx}, 1)">+ Add</button>
+        <button class="btn-no" onclick="adjustUser(${idx}, -1)">- Deduct</button>
+      </td>
+    </tr>
+  `).join('');
+
+  // Preserve unsaved ticket replies if admin is currently typing
+  const activeEl = document.activeElement;
+  const activeId = activeEl && activeEl.id ? activeEl.id : '';
+  const savedReplies = {};
+  tickets.forEach(t => {
+    const el = document.getElementById('rep_' + t.id);
+    if (el && el.value !== (t.reply || '')) savedReplies[t.id] = el.value;
+  });
+
+  document.getElementById('tktBody').innerHTML = tickets.length ? tickets.map(t => `
+    <tr>
+      <td>${esc(t.id)}</td><td>${esc(t.user)}</td><td><b>${esc(t.subject)}</b><div style="font-size:11px;color:var(--neo-muted)">${esc(t.category)} ${t.orderId?'· #'+esc(t.orderId):''}</div></td>
+      <td style="max-width:220px">${esc(t.message)}${t.attachment?`<div><a href="${esc(t.attachment)}" target="_blank" style="color:var(--neo-accent);font-size:11px">View Attachment</a></div>`:''}</td>
+      <td><span class="pill p-${esc(t.status)}">${esc(t.status)}</span></td>
+      <td>
+        <input id="rep_${esc(t.id)}" class="neo-inset" style="padding:5px 8px;font-size:12px;margin-bottom:5px" placeholder="Write reply..." value="${esc(savedReplies[t.id] !== undefined ? savedReplies[t.id] : (t.reply||''))}" />
+        <button class="btn-ok" onclick="replyTicket('${esc(t.id)}','Replied')">Reply</button>
+        <button class="btn-no" onclick="replyTicket('${esc(t.id)}','Closed')">Close</button>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="6" style="color:var(--neo-muted)">No support tickets.</td></tr>';
+
+  if (activeId && activeId.startsWith('rep_')) {
+    const restored = document.getElementById(activeId);
+    if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+  }
+}
+
+function addEmptyService() {
+  configDirty = true;
+  services.push({ id: 'WH-' + Date.now().toString().slice(-3), name: 'Whop — New Clip Service', min: 100, max: 1000000, rate: 50, likeRate: 800, commentRate: 3500, shareRate: 400, saveRate: 500 });
+  renderTables(true);
+}
+
+async function saveSettingsToSheet() {
+  const url = document.getElementById('sheetUrl').value.trim() || DEFAULT_SHEET_URL;
+  document.getElementById('sheetUrl').value = url;
+  localStorage.setItem(KEYS.URL, url);
+  Object.assign(settings, {
+    adminSecretKey: document.getElementById('adminSecretKey').value.trim() || 'WHOP_ADMIN_KEY_9988',
+    adminPin: document.getElementById('adminPinSet').value.trim() || '1234',
+    appName: document.getElementById('appNameInput').value.trim() || 'Whop Clip',
+    tagline: document.getElementById('appTaglineInput').value.trim(),
+    supportPhone: document.getElementById('supportPhone').value.trim(),
+    supportEmail: document.getElementById('supportEmail').value.trim(),
+    upiEnabled: document.getElementById('upiEnabled').checked,
+    upiId: document.getElementById('upiId').value.trim(),
+    upiQrUrl: document.getElementById('upiQrUrl').value.trim(),
+    minInr: Number(document.getElementById('minInr').value || 200),
+    rzpEnabled: document.getElementById('rzpEnabled').checked,
+    rzpKeyId: document.getElementById('rzpKeyId').value.trim(),
+    cryptoEnabled: document.getElementById('cryptoEnabled').checked,
+    cryptoNetwork: document.getElementById('cryptoNetwork').value,
+    cryptoAddress: document.getElementById('cryptoAddress').value.trim(),
+    cryptoQrUrl: document.getElementById('cryptoQrUrl').value.trim(),
+    usdRate: Number(document.getElementById('usdRate').value || 90)
+  });
+  localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+  localStorage.setItem(KEYS.SERVICES, JSON.stringify(services));
+  setSyncStatus('ok', 'SAVING...');
+  try {
+    await postAdmin({ action: 'saveAdminConfig', settings, services });
+    configDirty = false;
+    setSyncStatus('ok', 'LIVE · 15S AUTO-SYNC');
+    document.getElementById('lastSyncLbl').textContent = 'Saved ' + new Date().toLocaleTimeString();
+    toast('Configuration saved and synced to Google Sheet.');
+  } catch (err) {
+    setSyncStatus('err', 'SAVE FAILED');
+    toast('Sync failed: ' + (err.message || 'Check Sheet URL / Admin Key.'));
+  }
+}
+
+async function syncFromSheet(silent = false, forceConfig = false) {
+  if (isSyncing) return;
+  const url = getUrl();
+  if (!url) {
+    if (!silent) toast('Enter Google Sheets Web App URL first.');
+    return;
+  }
+  isSyncing = true;
+  if (!silent) setSyncStatus('ok', 'SYNCING...');
+  try {
+    const res = await fetch(url + '?action=all&_t=' + Date.now(), { cache: 'no-store', redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    const shouldApplyConfig = forceConfig || !configDirty;
+    if (shouldApplyConfig && data.settings) {
+      settings = { ...settings, ...data.settings };
+      localStorage.setItem(KEYS.SETTINGS, JSON.stringify(settings));
+    }
+    if (shouldApplyConfig && data.services?.length) {
+      services = data.services;
+      localStorage.setItem(KEYS.SERVICES, JSON.stringify(services));
+    }
+    if (data.deposits) { deposits = data.deposits; localStorage.setItem(KEYS.DEPOSITS, JSON.stringify(deposits)); }
+    if (data.orders) { orders = data.orders; localStorage.setItem(KEYS.ORDERS, JSON.stringify(orders)); }
+    if (data.users) { users = data.users; localStorage.setItem(KEYS.USERS, JSON.stringify(users)); }
+    if (data.tickets) { tickets = data.tickets; localStorage.setItem(KEYS.TICKETS, JSON.stringify(tickets)); }
+
+    if (shouldApplyConfig) {
+      configDirty = false;
+      hydrateUI();
+    } else {
+      renderTables(false);
+    }
+
+    setSyncStatus('ok', 'LIVE · 15S AUTO-SYNC');
+    document.getElementById('lastSyncLbl').textContent = 'Synced ' + new Date().toLocaleTimeString();
+    if (!silent) toast('Synchronized with Google Sheets.');
+  } catch (err) {
+    setSyncStatus('err', 'SYNC ERROR');
+    if (!silent) toast('Sync failed: ' + (err.message || 'Check Web App URL.'));
+  } finally {
+    isSyncing = false;
+  }
+}
+
+async function updateDep(id, status) {
+  const d = deposits.find(x => String(x.id) === String(id));
+  if (!d) return;
+  try {
+    await postAdmin({ action: 'updateDeposit', id, status });
+    d.status = status;
+    if (status === 'Approved') {
+      const u = users.find(x => x.username === d.user);
+      if (u) u.balance = +(Number(u.balance) + Number(d.amount)).toFixed(2);
+      localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+    }
+    localStorage.setItem(KEYS.DEPOSITS, JSON.stringify(deposits));
+    renderTables(false);
+    toast(`Deposit ${id} marked as ${status}.`);
+    syncFromSheet(true, false);
+  } catch (err) {
+    toast('Failed to update deposit: ' + (err.message || 'Check connection.'));
+  }
+}
+
+async function updateOrderStatus(id, status) {
+  const o = orders.find(x => String(x.id) === String(id));
+  if (!o) return;
+  const prev = o.status;
+  try {
+    await postAdmin({ action: 'updateOrder', id, status });
+    o.status = status;
+    if (prev !== 'Cancelled' && status === 'Cancelled') {
+      const u = users.find(x => x.username === o.user);
+      if (u) u.balance = +(Number(u.balance) + Number(o.charge)).toFixed(2);
+      localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+    }
+    localStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
+    renderTables(false);
+    toast(`Order ${id} updated to ${status.replace('_',' ')}.`);
+    syncFromSheet(true, false);
+  } catch (err) {
+    renderTables(false);
+    toast('Failed to update order: ' + (err.message || 'Check connection.'));
+  }
+}
+
+async function adjustUser(idx, sign) {
+  const amt = Number(document.getElementById('adj_' + idx).value || 0) * sign;
+  if (!amt) return;
+  const username = users[idx].username;
+  try {
+    await postAdmin({ action: 'creditUser', username, amount: amt });
+    users[idx].balance = Math.max(0, +(Number(users[idx].balance) + amt).toFixed(2));
+    localStorage.setItem(KEYS.USERS, JSON.stringify(users));
+    renderTables(false);
+    toast(`Updated ${username} balance by ₹${amt}.`);
+    syncFromSheet(true, false);
+  } catch (err) {
+    toast('Failed to update wallet: ' + (err.message || 'Check connection.'));
+  }
+}
+
+async function replyTicket(id, status) {
+  const t = tickets.find(x => String(x.id) === String(id));
+  if (!t) return;
+  const replyText = document.getElementById('rep_' + id).value.trim();
+  try {
+    await postAdmin({ action: 'updateTicket', id, reply: replyText, status });
+    t.reply = replyText;
+    t.status = status;
+    localStorage.setItem(KEYS.TICKETS, JSON.stringify(tickets));
+    renderTables(false);
+    toast(`Ticket ${id} updated.`);
+    syncFromSheet(true, false);
+  } catch (err) {
+    toast('Failed to update ticket: ' + (err.message || 'Check connection.'));
+  }
+}
+</script>
+</body>
+</html>
